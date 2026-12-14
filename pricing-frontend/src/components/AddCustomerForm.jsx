@@ -1,6 +1,6 @@
-
-import React, { useState } from 'react';
-import SearchableCountrySelect from './SearchableCountrySelect';
+import React, { useState } from "react";
+import API_BASE_URL from "../api";
+import SearchableCountrySelect from "./SearchableCountrySelect";
 import {
   Building2,
   PhoneCall,
@@ -13,63 +13,60 @@ import {
   Mail,
   User,
   ShieldAlert,
-} from 'lucide-react';
+} from "lucide-react";
 
 function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
   const isEditMode = Boolean(initialData);
 
   const [formData, setFormData] = useState({
-    customerName: initialData?.name || initialData?.customer_name || '',
-    customerType: initialData?.customer_type || initialData?.type || '',
-    registrationNumber: initialData?.company_registration_number || '',
-    taxVatNumber: initialData?.tax_vat_number || '',
-    website: initialData?.website || '',
+    customerName: initialData?.name || initialData?.customer_name || "",
+    customerType: initialData?.customer_type || initialData?.type || "",
+    registrationNumber: initialData?.company_registration_number || "",
+    taxVatNumber: initialData?.tax_vat_number || "",
+    website: initialData?.website || "",
 
-    contactPerson: initialData?.contact_person || '',
-    email: initialData?.email || '',
-    phone: initialData?.phone || '',
-    alternatePhone: initialData?.alternate_phone || '',
+    contactPerson: initialData?.contact_person || "",
+    email: initialData?.email || "",
+    phone: initialData?.phone || "",
+    alternatePhone: initialData?.alternate_phone || "",
 
-    country: initialData?.country || '',
-    state: initialData?.state || '',
-    city: initialData?.city || '',
-    postalCode: initialData?.postal_code || '',
-    address: initialData?.address || '',
+    country: initialData?.country || "",
+    state: initialData?.state || "",
+    city: initialData?.city || "",
+    postalCode: initialData?.postal_code || "",
+    address: initialData?.address || "",
 
-    creditLimit: initialData?.credit_limit != null
-      ? String(initialData.credit_limit)
-      : '',
-    creditDays: initialData?.credit_days != null
-      ? String(initialData.credit_days)
-      : '',
+    creditLimit:
+      initialData?.credit_limit != null ? String(initialData.credit_limit) : "",
+    creditDays:
+      initialData?.credit_days != null ? String(initialData.credit_days) : "",
   });
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Shared styling
-  const labelClass =
-    'block text-xs font-semibold text-[#596673] mb-1.5';
+  const labelClass = "block text-xs font-semibold text-[#596673] mb-1.5";
 
   const inputClass =
-    'w-full px-3.5 py-2.5 text-sm bg-[#F7F9FB] border border-[#D3DBE4] rounded-xl text-[#242A31] placeholder-[#929DA8] focus:bg-white focus:outline-none focus:border-[#354C63] focus:ring-2 focus:ring-[#354C63]/10 transition-all';
+    "w-full px-3.5 py-2.5 text-sm bg-[#F7F9FB] border border-[#D3DBE4] rounded-xl text-[#242A31] placeholder-[#929DA8] focus:bg-white focus:outline-none focus:border-[#354C63] focus:ring-2 focus:ring-[#354C63]/10 transition-all";
 
   const sectionClass =
-    'bg-white rounded-2xl border border-[#E2E7ED] shadow-sm p-5 sm:p-6';
+    "bg-white rounded-2xl border border-[#E2E7ED] shadow-sm p-5 sm:p-6";
 
   const sectionHeaderClass =
-    'flex items-center gap-3 pb-4 mb-5 border-b border-[#E2E7ED]';
+    "flex items-center gap-3 pb-4 mb-5 border-b border-[#E2E7ED]";
 
   const sectionIconClass =
-    'w-10 h-10 rounded-xl bg-[#EAF0F5] text-[#354C63] flex items-center justify-center flex-shrink-0';
+    "w-10 h-10 rounded-xl bg-[#EAF0F5] text-[#354C63] flex items-center justify-center flex-shrink-0";
 
-  const errorClass =
-    'text-xs text-[#C45151] mt-1.5 flex items-center gap-1';
+  const errorClass = "text-xs text-[#C45151] mt-1.5 flex items-center gap-1";
 
   const getInputClass = (error) =>
-    `${inputClass} ${error
-      ? 'border-[#C45151] focus:border-[#C45151] focus:ring-[#C45151]/10'
-      : ''
+    `${inputClass} ${
+      error
+        ? "border-[#C45151] focus:border-[#C45151] focus:ring-[#C45151]/10"
+        : ""
     }`;
 
   const handleChange = (e) => {
@@ -83,7 +80,7 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
     if (errors[name]) {
       setErrors((prev) => ({
         ...prev,
-        [name]: '',
+        [name]: "",
       }));
     }
   };
@@ -92,36 +89,36 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
     const newErrors = {};
 
     if (!formData.customerName.trim()) {
-      newErrors.customerName = 'Customer Name is required';
+      newErrors.customerName = "Customer Name is required";
     }
 
     if (!formData.customerType) {
-      newErrors.customerType = 'Please select a Customer Type';
+      newErrors.customerType = "Please select a Customer Type";
     }
 
     if (!formData.contactPerson.trim()) {
-      newErrors.contactPerson = 'Contact Person is required';
+      newErrors.contactPerson = "Contact Person is required";
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email address is required';
+      newErrors.email = "Email address is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please provide a valid email address';
+      newErrors.email = "Please provide a valid email address";
     }
 
     if (!formData.phone.trim()) {
-      newErrors.phone = 'Phone number is required';
+      newErrors.phone = "Phone number is required";
     }
 
     if (!formData.country) {
-      newErrors.country = 'Please select a Country';
+      newErrors.country = "Please select a Country";
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validate()) {
@@ -137,22 +134,9 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
 
     setIsSubmitting(true);
 
-    const existingId =
-      initialData?.customer_code ||
-      initialData?.customer_id ||
-      initialData?.id;
-
-    const generatedCode = existingId || null;
-
     const payload = {
-      ...initialData,
-      id: generatedCode,
-      customer_id: generatedCode,
-      customer_code: generatedCode,
       name: formData.customerName,
-      customer_name: formData.customerName,
       customer_type: formData.customerType,
-      type: formData.customerType,
       company_registration_number: formData.registrationNumber,
       tax_vat_number: formData.taxVatNumber,
       website: formData.website,
@@ -171,29 +155,45 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
       credit_days: formData.creditDays
         ? parseInt(formData.creditDays, 10)
         : null,
-      status: initialData?.status || 'Active',
-      updated_at: new Date().toISOString(),
-      created_at: initialData?.created_at || new Date().toISOString(),
+      status: initialData?.status || "Active",
     };
 
-    console.log(
-      `Submitted Payload ready for DRF endpoint (${isEditMode ? 'PUT /api/customers/:id/' : 'POST /api/customers/'
-      }):`,
-      payload
-    );
+    try {
+      const url = isEditMode
+        ? `${API_BASE_URL}/customers/${initialData.id}/`
+        : `${API_BASE_URL}/customers/`;
 
-    setTimeout(() => {
-      setIsSubmitting(false);
+      const response = await fetch(url, {
+        method: isEditMode ? "PATCH" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error("Customer API error:", data);
+        alert("Unable to save customer. Please check the entered details.");
+        return;
+      }
+
+      console.log("Customer saved successfully:", data);
 
       if (onSuccess) {
-        onSuccess(payload);
+        onSuccess(data);
       }
-    }, 400);
+    } catch (error) {
+      console.error("Network error:", error);
+      alert("Unable to connect to the backend server.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl mx-auto pb-12">
-
       {/* Page Header */}
       <div className="pb-4 border-b border-[#E2E7ED]">
         <button
@@ -206,16 +206,15 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
         </button>
 
         <h2 className="text-xl font-bold text-[#242A31] tracking-tight">
-          {isEditMode ? 'Edit Customer' : 'Add New Customer'}
+          {isEditMode ? "Edit Customer" : "Add New Customer"}
         </h2>
 
         <p className="text-xs text-[#74808C] mt-1">
           {isEditMode
-            ? `Updating profile and billing terms for ${initialData?.name ||
-            initialData?.customer_name ||
-            'customer'
-            }.`
-            : 'Create a customer profile for shipping enquiries, rate calculations, and invoicing.'}
+            ? `Updating profile and billing terms for ${
+                initialData?.name || initialData?.customer_name || "customer"
+              }.`
+            : "Create a customer profile for shipping enquiries, rate calculations, and invoicing."}
         </p>
       </div>
 
@@ -237,7 +236,6 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-
           {/* Customer Name */}
           <div className="md:col-span-2">
             <label htmlFor="customerName" className={labelClass}>
@@ -371,7 +369,6 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
           {/* Contact Person */}
           <div>
             <label htmlFor="contactPerson" className={labelClass}>
@@ -495,7 +492,6 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-
           {/* Country */}
           <div className="sm:col-span-2">
             <label htmlFor="country" className={labelClass}>
@@ -514,7 +510,7 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
                 if (errors.country) {
                   setErrors((prev) => ({
                     ...prev,
-                    country: '',
+                    country: "",
                   }));
                 }
               }}
@@ -618,7 +614,6 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl">
-
           {/* Credit Limit */}
           <div>
             <label htmlFor="creditLimit" className={labelClass}>
@@ -681,7 +676,6 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
 
       {/* 5. Actions */}
       <div className="bg-white rounded-2xl border border-[#E2E7ED] shadow-sm p-4 sm:p-5 flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
-
         <button
           type="button"
           onClick={onCancel}
@@ -702,11 +696,11 @@ function AddCustomerForm({ initialData = null, onCancel, onSuccess }) {
           <span>
             {isSubmitting
               ? isEditMode
-                ? 'Updating Customer...'
-                : 'Saving Customer...'
+                ? "Updating Customer..."
+                : "Saving Customer..."
               : isEditMode
-                ? 'Update Customer'
-                : 'Save Customer'}
+                ? "Update Customer"
+                : "Save Customer"}
           </span>
         </button>
       </div>

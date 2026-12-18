@@ -12,6 +12,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
+import API_BASE_URL from '../api';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ function SectionCard({ icon, title, subtitle, children }) {
 function buildInitialState(data) {
   return {
     enquiryDate: data?.enquiry_date || new Date().toISOString().slice(0, 10),
-    customerId: data?.customer_id || '',
+    customerId: data?.customer != null ? String(data.customer) : (data?.customer_id || ''),
     customerName: data?.customer || data?.customer_name || '',
     contactPerson: data?.contact_person || '',
 
@@ -131,9 +132,9 @@ function EnquiryForm({ initialData = null, customers = [], onCancel, onSave }) {
     if (!formData.customerId) return;
     const cust = customers.find(
       (c) =>
-        (c.id && c.id === formData.customerId) ||
-        (c.customer_id && c.customer_id === formData.customerId) ||
-        (c.customer_code && c.customer_code === formData.customerId)
+        String(c.id) === String(formData.customerId) ||
+        String(c.customer_id) === String(formData.customerId) ||
+        String(c.customer_code) === String(formData.customerId)
     );
     if (cust && !isEditMode) {
       setFormData((prev) => ({
@@ -154,9 +155,9 @@ function EnquiryForm({ initialData = null, customers = [], onCancel, onSave }) {
     const selectedId = e.target.value;
     const cust = customers.find(
       (c) =>
-        (c.id && c.id === selectedId) ||
-        (c.customer_id && c.customer_id === selectedId) ||
-        (c.customer_code && c.customer_code === selectedId)
+        String(c.id) === String(selectedId) ||
+        String(c.customer_id) === String(selectedId) ||
+        String(c.customer_code) === String(selectedId)
     );
     setFormData((prev) => ({
       ...prev,
@@ -216,29 +217,18 @@ function EnquiryForm({ initialData = null, customers = [], onCancel, onSave }) {
   };
 
   // ── Submit ─────────────────────────────────────────────────────────────────
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
     setIsSubmitting(true);
 
-    // Preserve existing ID when editing.
-    // New Enquiry ID will be generated in App.jsx.
-    const newId = isEditMode
-      ? (initialData.enquiry_no || initialData.id)
-      : null;
-
     const payload = {
-      id: newId,
-      enquiry_no: newId,
-      customer_id: formData.customerId,
-      customer: formData.customerName,
-      customer_name: formData.customerName,
+      customer: formData.customerId,
       contact_person: formData.contactPerson,
       enquiry_date: formData.enquiryDate,
 
       shipment_mode: formData.shipmentMode,
-      mode: formData.shipmentMode, // backward-compat with table/modal
       shipment_type: formData.shipmentType,
       pol: formData.pol,
       pod: formData.pod,
@@ -260,19 +250,32 @@ function EnquiryForm({ initialData = null, customers = [], onCancel, onSave }) {
       // attachments are File objects — upload separately when API is ready
 
       status: initialData?.status || 'Pending',
-      created_at: initialData?.created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     };
 
-    console.log(
-      `DRF payload (${isEditMode ? 'PUT /api/enquiries/' + newId + '/' : 'POST /api/enquiries/'}):`,
-      payload
-    );
-
-    setTimeout(() => {
+    try {
+      const response = await fetch(
+        isEditMode
+          ? `${API_BASE_URL}/enquiries/${initialData.id}/`
+          : `${API_BASE_URL}/enquiries/`,
+        {
+          method: isEditMode ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        },
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        console.error('Enquiry API error:', data);
+        alert('Unable to save enquiry. Please check the entered details.');
+        return;
+      }
+      if (onSave) onSave(data);
+    } catch (error) {
+      console.error('Enquiry save error:', error);
+      alert('Unable to save enquiry. Please try again.');
+    } finally {
       setIsSubmitting(false);
-      if (onSave) onSave(payload);
-    }, 400);
+    }
   };
 
   // ── Derived flags ──────────────────────────────────────────────────────────
@@ -343,7 +346,7 @@ function EnquiryForm({ initialData = null, customers = [], onCancel, onSave }) {
                 {customers.length === 0 ? 'No customers added yet' : '— Select Customer —'}
               </option>
               {customers.map((c) => {
-                const id = c.customer_code || c.customer_id || c.id;
+                const id = c.id;
                 const label = c.name || c.customer_name;
                 return (
                   <option key={id} value={id}>

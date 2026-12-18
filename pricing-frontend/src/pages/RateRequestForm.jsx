@@ -21,6 +21,7 @@ import {
   Filter,
   ChevronDown,
 } from 'lucide-react';
+import API_BASE_URL from '../api';
 
 const generateRfqId = (rateRequests = []) => {
   const year = new Date().getFullYear();
@@ -54,7 +55,7 @@ function RateRequestForm({
   const isEditMode = Boolean(initialData);
 
   const [selectedEnquiryId, setSelectedEnquiryId] = useState(
-    initialData?.enquiry_id || initialData?.enquiry_no || ''
+    initialData?.enquiry || initialData?.enquiry_id || initialData?.enquiry_no || ''
   );
 
   const [requestDate, setRequestDate] = useState(
@@ -101,9 +102,9 @@ function RateRequestForm({
   // Filter enquiries by enquiry ID, customer name, POL, or POD
   const filteredEnquiries = enquiries.filter((enq) => {
     const searchText = enquirySearch.trim().toLowerCase();
-    const enquiryId = String(enq.id || enq.enquiry_no || '').toLowerCase();
+    const enquiryId = String(enq.enquiry_no || enq.id || '').toLowerCase();
     const customerName = String(
-      enq.customer || enq.customer_name || ''
+      enq.customer_name || enq.customer || ''
     ).toLowerCase();
     const pol = String(enq.pol || '').toLowerCase();
     const pod = String(enq.pod || '').toLowerCase();
@@ -117,7 +118,7 @@ function RateRequestForm({
   });
 
   const selectedEnquiryLabel = selectedEnquiry
-    ? `${selectedEnquiry.id || selectedEnquiry.enquiry_no} | ${selectedEnquiry.customer || selectedEnquiry.customer_name || 'Customer'
+    ? `${selectedEnquiry.enquiry_no || selectedEnquiry.id} | ${selectedEnquiry.customer_name || selectedEnquiry.customer || 'Customer'
     } (${selectedEnquiry.pol || 'POL'} → ${selectedEnquiry.pod || 'POD'})`
     : initialData
       ? `${initialData.enquiry_no || initialData.enquiry_id || ''} | ${initialData.customer_name || 'Customer'
@@ -258,6 +259,43 @@ function RateRequestForm({
     return `${day}-${month}-${year}`;
   };
 
+  const saveRateRequest = async (payload, { notify = true } = {}) => {
+    const enquiryId = selectedEnquiry?.id || initialData?.enquiry || selectedEnquiryId;
+    try {
+      const response = await fetch(
+        isEditMode
+          ? `${API_BASE_URL}/rate-requests/${initialData.id}/`
+          : `${API_BASE_URL}/rate-requests/`,
+        {
+          method: isEditMode ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            enquiry: enquiryId,
+            request_date: payload.request_date,
+            response_deadline: payload.response_deadline,
+            special_instructions: payload.special_instructions,
+            agents: payload.agents,
+            email_subject: payload.email_subject || '',
+            email_body: payload.email_body || '',
+            status: payload.status,
+          }),
+        },
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        console.error('Rate request API error:', data);
+        alert('Unable to save the rate request. Please check the entered details.');
+        return null;
+      }
+      if (notify && onSave) onSave(data);
+      return data;
+    } catch (error) {
+      console.error('Rate request save error:', error);
+      alert('Unable to save the rate request. Please try again.');
+      return null;
+    }
+  };
+
   const handleSubmit = (actionType) => {
     if (!validate()) return;
 
@@ -330,12 +368,12 @@ function RateRequestForm({
       rfq_no: newId,
       enquiry_id: selectedEnquiryId,
       enquiry_no:
-        selectedEnquiry?.id ||
         selectedEnquiry?.enquiry_no ||
+        selectedEnquiry?.id ||
         selectedEnquiryId,
       customer_name:
-        displayEnquiry?.customer ||
         displayEnquiry?.customer_name ||
+        displayEnquiry?.customer ||
         '—',
       pol: displayEnquiry?.pol || '—',
       pod: displayEnquiry?.pod || '—',
@@ -375,13 +413,7 @@ function RateRequestForm({
 
     // Save draft directly
     if (actionType === 'Draft') {
-      setTimeout(() => {
-        setIsSubmitting(false);
-
-        if (onSave) {
-          onSave(payload);
-        }
-      }, 350);
+      saveRateRequest(payload).finally(() => setIsSubmitting(false));
 
       return;
     }
@@ -422,47 +454,61 @@ FreightFlow Pricing Team`;
     setIsSubmitting(false);
   };
 
-  const handleConfirmEmailSend = () => {
+  const handleConfirmEmailSend = async () => {
     if (!pendingPayload) return;
 
     setIsSubmitting(true);
 
-    // Frontend simulation only; no real email is delivered.
-    setTimeout(() => {
-      const updatedAgents = pendingPayload.agents.map((agent) => {
-        const validEmail =
-          agent.email &&
-          agent.email !== '—' &&
-          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agent.email);
-
-        return {
-          ...agent,
-          email_status: validEmail ? 'Sent' : 'Failed',
-          email_sent_at: validEmail ? new Date().toISOString() : null,
-        };
-      });
-
-      const updatedPayload = {
-        ...pendingPayload,
-        agents: updatedAgents,
-        email_subject: emailSubject,
-        email_body: emailBody,
-        status: 'Sent',
-        updated_at: new Date().toISOString(),
-      };
-
+    const draftPayload = {
+      ...pendingPayload,
+      email_subject: emailSubject,
+      email_body: emailBody,
+      status: initialData?.status && initialData.status !== 'Draft'
+        ? initialData.status
+        : 'Draft',
+    };
+    const savedDraft = await saveRateRequest(draftPayload, { notify: false });
+    if (!savedDraft) {
       setIsSubmitting(false);
-      setShowEmailPreview(false);
-      setPendingPayload(null);
+      return;
+    }
 
-      if (onSave) {
-        onSave(updatedPayload);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/rate-requests/${savedDraft.id}/send/`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email_subject: emailSubject,
+            email_body: emailBody,
+          }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok) {
+        alert(result.detail || 'Unable to send the RFQ email.');
+        return;
       }
 
-      if (onEnquiryStatusChange) {
+      if (onSave) onSave(result);
+      const failedRecipients = result.agents?.filter(
+        (agent) => agent.email_status === 'Failed',
+      ) || [];
+      if (failedRecipients.length) {
+        alert(`RFQ sent, but ${failedRecipients.length} recipient(s) failed. Review their status in the RFQ details.`);
+      }
+      if (result.status === 'Sent' && onEnquiryStatusChange) {
         onEnquiryStatusChange(selectedEnquiryId, 'Pricing');
       }
-    }, 500);
+      setShowEmailPreview(false);
+      setPendingPayload(null);
+    } catch (error) {
+      console.error('RFQ email send error:', error);
+      alert('Unable to send the RFQ email. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const mode =
@@ -617,8 +663,9 @@ FreightFlow Pricing Team`;
                   {filteredEnquiries.length > 0 ? (
                     filteredEnquiries.map((enq) => {
                       const enquiryId = enq.id || enq.enquiry_no;
+                      const enquiryNumber = enq.enquiry_no || enq.id;
                       const customerName =
-                        enq.customer || enq.customer_name || 'Customer';
+                        enq.customer_name || enq.customer || 'Customer';
                       const route = `${enq.pol || 'POL'} → ${enq.pod || 'POD'}`;
                       const shipmentMode =
                         enq.mode || enq.shipment_mode || 'Sea';
@@ -649,7 +696,7 @@ FreightFlow Pricing Team`;
                             }`}
                         >
                           <span className="block text-xs font-semibold text-[#242A31]">
-                            {enquiryId} | {customerName}
+                            {enquiryNumber} | {customerName}
                           </span>
                           <span className="block mt-1 text-[11px] text-[#74808C]">
                             {route} · {shipmentMode}
@@ -722,7 +769,7 @@ FreightFlow Pricing Team`;
             {[
               {
                 label: 'Customer',
-                value: displayEnquiry?.customer || displayEnquiry?.customer_name || '—',
+                value: displayEnquiry?.customer_name || displayEnquiry?.customer || '—',
               },
               {
                 label: 'Route (POL → POD)',

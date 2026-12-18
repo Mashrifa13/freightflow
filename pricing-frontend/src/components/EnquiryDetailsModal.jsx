@@ -40,7 +40,7 @@ const statusConfig = {
 function EnquiryDetailsModal({ enquiry, onClose }) {
   if (!enquiry) return null;
 
-  const enqId = enquiry.id || enquiry.enquiry_no || '—';
+  const enqId = enquiry.enquiry_no || enquiry.id || '—';
   const mode = enquiry.mode || 'Sea';
   const isAir = mode === 'Air';
   const isRoad = mode === 'Road';

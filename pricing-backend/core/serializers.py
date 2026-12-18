@@ -1,6 +1,6 @@
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Customer, Agent
+from .models import AgentQuotation, Customer, Agent, Enquiry, RateRequest
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -41,3 +41,71 @@ class AgentSerializer(serializers.ModelSerializer):
         agent.save(update_fields=['agent_code'])
 
         return agent
+
+
+class EnquirySerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source='customer.name', read_only=True)
+
+    class Meta:
+        model = Enquiry
+        fields = '__all__'
+        read_only_fields = ('enquiry_no', 'created_at', 'updated_at')
+
+    def create(self, validated_data):
+        enquiry = Enquiry.objects.create(**validated_data)
+        enquiry.enquiry_no = (
+            f"ENQ-{timezone.localdate().year}-{enquiry.id:03d}"
+        )
+        enquiry.save(update_fields=['enquiry_no'])
+        return enquiry
+
+
+class RateRequestSerializer(serializers.ModelSerializer):
+    enquiry_no = serializers.CharField(source='enquiry.enquiry_no', read_only=True)
+    customer_name = serializers.CharField(source='enquiry.customer.name', read_only=True)
+    shipment_mode = serializers.CharField(source='enquiry.shipment_mode', read_only=True)
+    shipment_type = serializers.CharField(source='enquiry.shipment_type', read_only=True)
+    pol = serializers.CharField(source='enquiry.pol', read_only=True)
+    pod = serializers.CharField(source='enquiry.pod', read_only=True)
+    incoterms = serializers.CharField(source='enquiry.incoterms', read_only=True)
+    expected_shipping_date = serializers.DateField(source='enquiry.expected_shipping_date', read_only=True)
+    commodity = serializers.CharField(source='enquiry.commodity', read_only=True)
+    cargo_description = serializers.CharField(source='enquiry.cargo_description', read_only=True)
+    no_of_packages = serializers.IntegerField(source='enquiry.no_of_packages', read_only=True)
+    gross_weight = serializers.DecimalField(source='enquiry.gross_weight', max_digits=12, decimal_places=2, read_only=True)
+    gross_weight_unit = serializers.CharField(source='enquiry.gross_weight_unit', read_only=True)
+    volume_cbm = serializers.DecimalField(source='enquiry.volume_cbm', max_digits=12, decimal_places=3, read_only=True)
+    containers = serializers.JSONField(source='enquiry.containers', read_only=True)
+
+    class Meta:
+        model = RateRequest
+        fields = '__all__'
+        read_only_fields = ('rfq_no', 'created_at', 'updated_at')
+
+    def create(self, validated_data):
+        rate_request = RateRequest.objects.create(**validated_data)
+        rate_request.rfq_no = (
+            f"RFQ-{timezone.localdate().year}-{rate_request.id:03d}"
+        )
+        rate_request.save(update_fields=['rfq_no'])
+        return rate_request
+
+
+class AgentQuotationSerializer(serializers.ModelSerializer):
+    quotation_no = serializers.SerializerMethodField()
+    rfq_no = serializers.CharField(source='rate_request.rfq_no', read_only=True)
+    enquiry_no = serializers.CharField(source='rate_request.enquiry.enquiry_no', read_only=True)
+    customer_name = serializers.CharField(source='rate_request.enquiry.customer.name', read_only=True)
+    pol = serializers.CharField(source='rate_request.enquiry.pol', read_only=True)
+    pod = serializers.CharField(source='rate_request.enquiry.pod', read_only=True)
+    shipment_mode = serializers.CharField(source='rate_request.enquiry.shipment_mode', read_only=True)
+    agent_name = serializers.CharField(source='agent.name', read_only=True)
+    agent_id = serializers.IntegerField(source='agent.id', read_only=True)
+
+    class Meta:
+        model = AgentQuotation
+        fields = '__all__'
+        read_only_fields = ('rate_request', 'agent', 'submitted_at', 'updated_at')
+
+    def get_quotation_no(self, obj):
+        return f'QUO-{obj.submitted_at.year}-{obj.id:03d}'

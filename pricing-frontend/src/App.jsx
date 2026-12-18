@@ -1,4 +1,4 @@
-﻿import API_BASE_URL from "./api";
+import API_BASE_URL from "./api";
 import React, { useState, useEffect } from "react";
 import Sidebar from "./components/Sidebar";
 import DashboardPage from "./pages/DashboardPage";
@@ -8,7 +8,6 @@ import AgentList from "./pages/AgentList";
 import AddAgentPage from "./pages/AddAgentPage";
 import EnquiryList from "./pages/EnquiryList";
 import EnquiryFormPage from "./pages/EnquiryFormPage";
-import { enquiriesData as initialEnquiriesData } from "./data/dashboardData";
 import Reports from "./pages/Reports";
 import ContactSupport from "./components/ContactSupport";
 import ProfilePage from "./pages/ProfilePage";
@@ -43,23 +42,7 @@ import CustomerQuotationDetails from "./pages/CustomerQuotationDetails";
 
 import LoginPage from "./pages/LoginPage";
 import { useAuth } from "./context/AuthContext";
-
-const generateEnquiryId = (enquiries = []) => {
-  const year = new Date().getFullYear();
-
-  const lastNumber = enquiries.reduce((max, enquiry) => {
-    const existingId =
-      enquiry.enquiry_no || enquiry.enquiry_id || enquiry.id || "";
-
-    const match = String(existingId).match(
-      new RegExp(`^ENQ-${year}-(\\d+)$`, "i"),
-    );
-
-    return match ? Math.max(max, Number(match[1])) : max;
-  }, 0);
-
-  return `ENQ-${year}-${String(lastNumber + 1).padStart(3, "0")}`;
-};
+import PublicRfqResponse from "./pages/PublicRfqResponse";
 
 const generateRfqId = (rateRequests = []) => {
   const year = new Date().getFullYear();
@@ -79,6 +62,10 @@ const generateRfqId = (rateRequests = []) => {
 
 function App() {
   const { isAuthenticated, login, logout } = useAuth();
+  const publicRfqMatch = window.location.pathname.match(/^\/rfq-response\/([^/]+)\/?$/);
+  if (publicRfqMatch) {
+    return <PublicRfqResponse token={publicRfqMatch[1]} />;
+  }
 
   const [currentUser, setCurrentUser] = useState({
     name: "Alex",
@@ -121,23 +108,65 @@ function App() {
   }, []);
 
   // ── Agent Management state ─────────────────────────────────────────────────
-  const [agents, setAgents] = useState(() =>
-    loadFromLocalStorage("ff_agents", []),
-  );
+  const [agents, setAgents] = useState([]);
   const [editingAgent, setEditingAgent] = useState(null);
 
+  useEffect(() => {
+    const fetchAgents = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/agents/`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch agents");
+        }
+
+        const data = await response.json();
+
+        setAgents(data);
+      } catch (error) {
+        console.error("Error fetching agents:", error);
+      }
+    };
+
+    fetchAgents();
+  }, []);
+
   // ── Enquiry Management state ───────────────────────────────────────────────
-  const [enquiries, setEnquiries] = useState(() =>
-    loadFromLocalStorage("ff_enquiries", initialEnquiriesData),
-  );
+  const [enquiries, setEnquiries] = useState([]);
   const [editingEnquiry, setEditingEnquiry] = useState(null);
 
+  useEffect(() => {
+    const fetchEnquiries = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/enquiries/`);
+        if (!response.ok) throw new Error("Failed to fetch enquiries");
+        setEnquiries(await response.json());
+      } catch (error) {
+        console.error("Error fetching enquiries:", error);
+      }
+    };
+
+    fetchEnquiries();
+  }, []);
+
   // ── Rate Request (RFQ) Management state ────────────────────────────────────
-  const [rateRequests, setRateRequests] = useState(() =>
-    loadFromLocalStorage("ff_rate_requests", []),
-  );
+  const [rateRequests, setRateRequests] = useState([]);
   const [editingRateRequest, setEditingRateRequest] = useState(null);
   const [viewingRateRequest, setViewingRateRequest] = useState(null);
+
+  useEffect(() => {
+    const fetchRateRequests = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/rate-requests/`);
+        if (!response.ok) throw new Error("Failed to fetch rate requests");
+        setRateRequests(await response.json());
+      } catch (error) {
+        console.error("Error fetching rate requests:", error);
+      }
+    };
+
+    fetchRateRequests();
+  }, []);
 
   // ── Agent Quotations state ────────────────────────────────────────────────
   const [quotations, setQuotations] = useState(() =>
@@ -177,14 +206,6 @@ function App() {
   useEffect(() => {
     saveToLocalStorage("ff_agents", agents);
   }, [agents]);
-
-  useEffect(() => {
-    saveToLocalStorage("ff_enquiries", enquiries);
-  }, [enquiries]);
-
-  useEffect(() => {
-    saveToLocalStorage("ff_rate_requests", rateRequests);
-  }, [rateRequests]);
 
   useEffect(() => {
     saveToLocalStorage("ff_agent_quotations", quotations);
@@ -349,15 +370,28 @@ function App() {
     setActivePage("agents");
   };
 
-  const handleDeleteAgent = (agentToDelete) => {
-    setAgents((prev) =>
-      prev.filter(
-        (a) =>
-          (a.agent_code && a.agent_code !== agentToDelete.agent_code) ||
-          (a.agent_id && a.agent_id !== agentToDelete.agent_id) ||
-          (a.id && a.id !== agentToDelete.id),
-      ),
-    );
+  const handleDeleteAgent = async (agentToDelete) => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/agents/${agentToDelete.id}/`,
+        {
+          method: "DELETE",
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to delete agent");
+      }
+
+      setAgents((prev) =>
+        prev.filter((agent) => agent.id !== agentToDelete.id),
+      );
+
+      console.log("Agent deleted successfully");
+    } catch (error) {
+      console.error("Delete agent error:", error);
+      alert("Unable to delete agent. Please try again.");
+    }
   };
 
   const handleCancelAgentForm = () => {
@@ -372,37 +406,34 @@ function App() {
   };
 
   const handleEnquirySaved = (savedEnquiry) => {
-    const existingId =
-      savedEnquiry.enquiry_no || savedEnquiry.enquiry_id || savedEnquiry.id;
-
-    // Generate a sequential ID only for new enquiries
-    const enquiryCode = existingId || generateEnquiryId(enquiries);
-
-    const updatedEnquiry = {
-      ...savedEnquiry,
-      id: enquiryCode,
-      enquiry_id: enquiryCode,
-      enquiry_no: enquiryCode,
-    };
-
     setEnquiries((prev) => {
-      const existingIndex = prev.findIndex(
-        (e) =>
-          (e.id && e.id === existingId) ||
-          (e.enquiry_no && e.enquiry_no === existingId),
-      );
+      const existingIndex = prev.findIndex((e) => e.id === savedEnquiry.id);
 
       if (existingIndex >= 0) {
         const updated = [...prev];
-        updated[existingIndex] = updatedEnquiry;
+        updated[existingIndex] = savedEnquiry;
         return updated;
       }
 
-      return [updatedEnquiry, ...prev];
+      return [savedEnquiry, ...prev];
     });
 
     setEditingEnquiry(null);
     setActivePage("enquiries");
+  };
+
+  const handleDeleteEnquiry = async (enquiryToDelete) => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/enquiries/${enquiryToDelete.id}/`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) throw new Error("Failed to delete enquiry");
+      setEnquiries((prev) => prev.filter((enquiry) => enquiry.id !== enquiryToDelete.id));
+    } catch (error) {
+      console.error("Delete enquiry error:", error);
+      alert("Unable to delete enquiry. Please try again.");
+    }
   };
 
   const handleCancelEnquiryForm = () => {
@@ -410,14 +441,27 @@ function App() {
     setActivePage("enquiries");
   };
 
-  const handleEnquiryStatusChange = (enquiryId, newStatus) => {
-    setEnquiries((prev) =>
-      prev.map((enq) =>
-        enq.id === enquiryId || enq.enquiry_no === enquiryId
-          ? { ...enq, status: newStatus }
-          : enq,
-      ),
+  const handleEnquiryStatusChange = async (enquiryId, newStatus) => {
+    const enquiry = enquiries.find(
+      (item) => item.id === enquiryId || item.enquiry_no === enquiryId,
     );
+    if (!enquiry) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/enquiries/${enquiry.id}/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!response.ok) throw new Error("Failed to update enquiry status");
+      const updatedEnquiry = await response.json();
+      setEnquiries((prev) =>
+        prev.map((item) => item.id === updatedEnquiry.id ? updatedEnquiry : item),
+      );
+    } catch (error) {
+      console.error("Update enquiry status error:", error);
+      alert("Unable to update enquiry status. Please try again.");
+    }
   };
 
   // ── Rate Request (RFQ) Handlers ───────────────────────────────────────────
@@ -438,11 +482,7 @@ function App() {
 
   const handleRateRequestSaved = (savedRequest) => {
     setRateRequests((prev) => {
-      const existingIndex = prev.findIndex(
-        (r) =>
-          (r.rfq_no && r.rfq_no === savedRequest.rfq_no) ||
-          (r.id && r.id === savedRequest.id),
-      );
+      const existingIndex = prev.findIndex((r) => r.id === savedRequest.id);
       if (existingIndex >= 0) {
         const updated = [...prev];
         updated[existingIndex] = savedRequest;
@@ -1134,6 +1174,8 @@ function App() {
                 setEnquiries={setEnquiries}
                 onCreateEnquiry={() => setActivePage("create-enquiry")}
                 onEditEnquiry={handleStartEditEnquiry}
+                onDeleteEnquiry={handleDeleteEnquiry}
+                onStatusChange={handleEnquiryStatusChange}
               />
             )}
             {(activePage === "create-enquiry" ||

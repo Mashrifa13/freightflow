@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import API_BASE_URL from '../api';
 import SearchableCountrySelect from './SearchableCountrySelect';
 import {
   Users,
@@ -99,7 +100,7 @@ function AddAgentForm({ initialData = null, onCancel, onSuccess }) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validate()) {
@@ -113,24 +114,9 @@ function AddAgentForm({ initialData = null, onCancel, onSuccess }) {
 
     setIsSubmitting(true);
 
-    // Preserve the existing ID when editing.
-    // New Agent ID will be generated sequentially in AddAgentPage.
-    const existingId =
-      initialData?.agent_code ||
-      initialData?.agent_id ||
-      initialData?.id;
-
-    const generatedCode = existingId || null;
-
     const payload = {
-      ...initialData,
-      id: generatedCode,
-      agent_id: generatedCode,
-      agent_code: generatedCode,
       name: formData.agentName,
-      agent_name: formData.agentName,
       agent_type: formData.agentType,
-      type: formData.agentType,
       company_registration_number: formData.registrationNumber,
       tax_vat_number: formData.taxVatNumber,
       website: formData.website,
@@ -143,21 +129,47 @@ function AddAgentForm({ initialData = null, onCancel, onSuccess }) {
       city: formData.city,
       postal_code: formData.postalCode,
       address: formData.address,
-      credit_limit: formData.creditLimit ? parseFloat(formData.creditLimit) : null,
-      credit_days: formData.creditDays ? parseInt(formData.creditDays, 10) : null,
+      credit_limit: formData.creditLimit
+        ? parseFloat(formData.creditLimit)
+        : null,
+      credit_days: formData.creditDays
+        ? parseInt(formData.creditDays, 10)
+        : null,
       status: initialData?.status || 'Active',
-      updated_at: new Date().toISOString(),
-      created_at: initialData?.created_at || new Date().toISOString(),
     };
 
-    console.log(`Submitted Payload ready for DRF endpoint (${isEditMode ? 'PUT /api/agents/:id/' : 'POST /api/agents/'}):`, payload);
+    try {
+      const url = isEditMode
+        ? `${API_BASE_URL}/agents/${initialData.id}/`
+        : `${API_BASE_URL}/agents/`;
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      if (onSuccess) {
-        onSuccess(payload);
+      const response = await fetch(url, {
+        method: isEditMode ? 'PATCH' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error('Agent API error:', data);
+        alert('Unable to save agent. Please check the entered details.');
+        return;
       }
-    }, 400);
+
+      console.log('Agent saved successfully:', data);
+
+      if (onSuccess) {
+        onSuccess(data);
+      }
+    } catch (error) {
+      console.error('Network error:', error);
+      alert('Unable to connect to the backend server.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

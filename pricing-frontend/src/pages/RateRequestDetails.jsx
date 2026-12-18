@@ -798,6 +798,7 @@ function RateRequestDetails({
                   </span>
 
                   <span
+                    title={agent.email_status === 'Failed' ? agent.email_error || 'Email delivery failed.' : undefined}
                     className={`font-semibold ${agent.email_status === 'Sent'
                         ? 'text-[#16845B]'
                         : agent.email_status === 'Failed'
@@ -806,6 +807,9 @@ function RateRequestDetails({
                       }`}
                   >
                     {agent.email_status || 'Not available'}
+                    {agent.email_status === 'Failed' && agent.email_error
+                      ? `: ${agent.email_error}`
+                      : ''}
                   </span>
                 </div>
               ))}

@@ -10,19 +10,17 @@ import {
 import EnquiryFilters from '../components/EnquiryFilters';
 import EnquiryListPageTable from '../components/EnquiryListPageTable';
 import EnquiryDetailsModal from '../components/EnquiryDetailsModal';
-import { enquiriesData as initialEnquiriesData } from '../data/dashboardData';
-import { loadFromLocalStorage } from '../utils/storage';
 
 function EnquiryList({
   enquiries: externalEnquiries,
   setEnquiries: externalSetEnquiries,
   onCreateEnquiry,
   onEditEnquiry,
+  onDeleteEnquiry,
+  onStatusChange,
 }) {
   // Enquiry state
-  const [internalEnquiries, setInternalEnquiries] = useState(
-    () => loadFromLocalStorage('ff_enquiries', initialEnquiriesData)
-  );
+  const [internalEnquiries, setInternalEnquiries] = useState([]);
 
   const enquiries =
     externalEnquiries !== undefined
@@ -57,6 +55,7 @@ function EnquiryList({
 
   // Delete enquiry
   const handleDeleteEnquiry = (enquiryToDelete) => {
+    if (onDeleteEnquiry) return onDeleteEnquiry(enquiryToDelete);
     setEnquiries((prev) =>
       prev.filter(
         (e) =>
@@ -68,6 +67,7 @@ function EnquiryList({
 
   // Update enquiry status
   const handleStatusChange = (enquiryToUpdate, newStatus) => {
+    if (onStatusChange) return onStatusChange(enquiryToUpdate.id, newStatus);
     setEnquiries((prev) =>
       prev.map((item) =>
         (item.id || item.enquiry_no) ===
@@ -81,8 +81,8 @@ function EnquiryList({
   // Apply filters
   const filteredEnquiries = useMemo(() => {
     return enquiries.filter((item) => {
-      const enqId = item.id || item.enquiry_no || '';
-      const customer = item.customer || item.customer_name || '';
+      const enqId = item.enquiry_no || item.id || '';
+      const customer = String(item.customer_name || item.customer || '');
       const pol = item.pol || '';
       const pod = item.pod || '';
 

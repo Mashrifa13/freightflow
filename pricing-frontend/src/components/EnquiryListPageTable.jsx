@@ -140,11 +140,11 @@ function EnquiryListPageTable({
                     }`}
                 >
                   <td className="px-6 py-4 whitespace-nowrap font-semibold text-[#354C63] text-xs">
-                    {enq.id || enq.enquiry_no}
+                    {enq.enquiry_no || enq.id}
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap font-medium text-[#242A31]">
-                    {enq.customer || enq.customer_name}
+                    {enq.customer_name || enq.customer || '—'}
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap text-[#596673]">
@@ -265,7 +265,7 @@ function EnquiryListPageTable({
                 </h4>
 
                 <p className="text-xs text-[#74808C]">
-                  {enquiryToDelete.id || enquiryToDelete.enquiry_no}
+                  {enquiryToDelete.enquiry_no || enquiryToDelete.id}
                 </p>
               </div>
             </div>
@@ -274,7 +274,7 @@ function EnquiryListPageTable({
             <p className="text-sm text-[#596673] mb-6">
               Are you sure you want to delete enquiry{' '}
               <span className="font-semibold text-[#242A31]">
-                &quot;{enquiryToDelete.id || enquiryToDelete.enquiry_no}&quot;
+                &quot;{enquiryToDelete.enquiry_no || enquiryToDelete.id}&quot;
               </span>{' '}
               for customer{' '}
               <span className="font-semibold text-[#242A31]">

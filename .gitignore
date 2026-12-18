@@ -7,3 +7,4 @@ pricing-backend/venv/
 pricing-backend/__pycache__/
 pricing-backend/db.sqlite3
 *.py[cod]
+

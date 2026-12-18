@@ -38,12 +38,12 @@ function AddAgentPage({
       initialData?.agent_id ||
       initialData?.id;
 
-    const agentCode = existingId || generateAgentId(agents);
+    const agentCode =
+      agentPayload?.agent_code || existingId || generateAgentId(agents);
 
     const updatedPayload = {
       ...agentPayload,
-      id: agentCode,
-      agent_id: agentCode,
+      id: agentPayload?.id ?? agentCode,
       agent_code: agentCode,
     };
 

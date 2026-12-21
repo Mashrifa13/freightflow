@@ -91,6 +91,33 @@ class RateRequestSerializer(serializers.ModelSerializer):
         return rate_request
 
 
+class PublicRateRequestSerializer(serializers.ModelSerializer):
+    enquiry_no = serializers.CharField(source='enquiry.enquiry_no', read_only=True)
+    shipment_mode = serializers.CharField(source='enquiry.shipment_mode', read_only=True)
+    shipment_type = serializers.CharField(source='enquiry.shipment_type', read_only=True)
+    pol = serializers.CharField(source='enquiry.pol', read_only=True)
+    pod = serializers.CharField(source='enquiry.pod', read_only=True)
+    incoterms = serializers.CharField(source='enquiry.incoterms', read_only=True)
+    expected_shipping_date = serializers.DateField(source='enquiry.expected_shipping_date', read_only=True)
+    commodity = serializers.CharField(source='enquiry.commodity', read_only=True)
+    cargo_description = serializers.CharField(source='enquiry.cargo_description', read_only=True)
+    no_of_packages = serializers.IntegerField(source='enquiry.no_of_packages', read_only=True)
+    gross_weight = serializers.DecimalField(source='enquiry.gross_weight', max_digits=12, decimal_places=2, read_only=True)
+    gross_weight_unit = serializers.CharField(source='enquiry.gross_weight_unit', read_only=True)
+    volume_cbm = serializers.DecimalField(source='enquiry.volume_cbm', max_digits=12, decimal_places=3, read_only=True)
+    containers = serializers.JSONField(source='enquiry.containers', read_only=True)
+
+    class Meta:
+        model = RateRequest
+        fields = (
+            'id', 'rfq_no', 'enquiry_no', 'request_date', 'response_deadline',
+            'special_instructions', 'status', 'shipment_mode', 'shipment_type',
+            'pol', 'pod', 'incoterms', 'expected_shipping_date', 'commodity',
+            'cargo_description', 'no_of_packages', 'gross_weight',
+            'gross_weight_unit', 'volume_cbm', 'containers',
+        )
+
+
 class AgentQuotationSerializer(serializers.ModelSerializer):
     quotation_no = serializers.SerializerMethodField()
     rfq_no = serializers.CharField(source='rate_request.rfq_no', read_only=True)
@@ -99,6 +126,14 @@ class AgentQuotationSerializer(serializers.ModelSerializer):
     pol = serializers.CharField(source='rate_request.enquiry.pol', read_only=True)
     pod = serializers.CharField(source='rate_request.enquiry.pod', read_only=True)
     shipment_mode = serializers.CharField(source='rate_request.enquiry.shipment_mode', read_only=True)
+    shipment_type = serializers.CharField(source='rate_request.enquiry.shipment_type', read_only=True)
+    commodity = serializers.CharField(source='rate_request.enquiry.commodity', read_only=True)
+    cargo_description = serializers.CharField(source='rate_request.enquiry.cargo_description', read_only=True)
+    no_of_packages = serializers.IntegerField(source='rate_request.enquiry.no_of_packages', read_only=True)
+    gross_weight = serializers.DecimalField(source='rate_request.enquiry.gross_weight', max_digits=12, decimal_places=2, read_only=True)
+    gross_weight_unit = serializers.CharField(source='rate_request.enquiry.gross_weight_unit', read_only=True)
+    volume_cbm = serializers.DecimalField(source='rate_request.enquiry.volume_cbm', max_digits=12, decimal_places=3, read_only=True)
+    containers = serializers.JSONField(source='rate_request.enquiry.containers', read_only=True)
     agent_name = serializers.CharField(source='agent.name', read_only=True)
     agent_id = serializers.IntegerField(source='agent.id', read_only=True)
 

@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+from urllib.parse import urlparse
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,7 +42,10 @@ SECRET_KEY = 'django-insecure-atafmo98ul89+ey2+5ra&ul5p=z=ghq%1lzw8t4m4(-72lb$ch
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+_env_allowed_hosts = [
+    h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()
+]
+ALLOWED_HOSTS = _env_allowed_hosts or (['*'] if DEBUG else [])
 
 
 # Application definition
@@ -155,6 +159,20 @@ MAILERS = {
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@freightflow.local')
 PUBLIC_FRONTEND_URL = os.getenv('PUBLIC_FRONTEND_URL', 'http://localhost:5173').rstrip('/')
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
+_default_cors_origins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    PUBLIC_FRONTEND_URL,
 ]
+_env_cors_origins = [
+    o.strip().rstrip('/')
+    for o in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    if o.strip()
+]
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(_default_cors_origins + _env_cors_origins))
+
+_parsed_public = urlparse(PUBLIC_FRONTEND_URL)
+if _parsed_public.scheme and _parsed_public.netloc:
+    CSRF_TRUSTED_ORIGINS = [f'{_parsed_public.scheme}://{_parsed_public.netloc}']
+
+

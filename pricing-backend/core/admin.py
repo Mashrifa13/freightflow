@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Customer, Agent, Enquiry, RateRequest
+from .models import Customer, Agent, Enquiry, RateRequest, AgentQuotation
 
 
 @admin.register(Customer)
@@ -55,6 +55,32 @@ class EnquiryAdmin(admin.ModelAdmin):
 
 @admin.register(RateRequest)
 class RateRequestAdmin(admin.ModelAdmin):
-    list_display = ('rfq_no', 'enquiry', 'request_date', 'response_deadline', 'status')
-    search_fields = ('rfq_no', 'enquiry__enquiry_no', 'enquiry__customer__name')
+    list_display = ('rfq_no', 'enquiry', 'get_commodity', 'request_date', 'response_deadline', 'status')
+    search_fields = ('rfq_no', 'enquiry__enquiry_no', 'enquiry__customer__name', 'enquiry__commodity')
     list_filter = ('status',)
+
+    @admin.display(description='Commodity', ordering='enquiry__commodity')
+    def get_commodity(self, obj):
+        return obj.enquiry.commodity
+
+
+@admin.register(AgentQuotation)
+class AgentQuotationAdmin(admin.ModelAdmin):
+    list_display = (
+        'id',
+        'rate_request',
+        'get_commodity',
+        'agent',
+        'currency',
+        'total_buying_rate',
+        'quotation_date',
+        'validity_date',
+        'status',
+    )
+    search_fields = ('rate_request__rfq_no', 'rate_request__enquiry__commodity', 'agent__name', 'agent__agent_code')
+    list_filter = ('status', 'currency', 'quotation_date')
+    readonly_fields = ('submitted_at', 'updated_at')
+
+    @admin.display(description='Commodity', ordering='rate_request__enquiry__commodity')
+    def get_commodity(self, obj):
+        return obj.rate_request.enquiry.commodity

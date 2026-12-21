@@ -11,7 +11,14 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
 from .models import AgentQuotation, Customer, Agent, Enquiry, RFQInvitation, RateRequest
-from .serializers import AgentQuotationSerializer, CustomerSerializer, AgentSerializer, EnquirySerializer, RateRequestSerializer
+from .serializers import (
+    AgentQuotationSerializer,
+    CustomerSerializer,
+    AgentSerializer,
+    EnquirySerializer,
+    PublicRateRequestSerializer,
+    RateRequestSerializer,
+)
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 
@@ -149,9 +156,10 @@ class AgentQuotationViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 def _find_invitation(token):
+    cleaned = (token or '').strip().rstrip('.,;)>')
     return RFQInvitation.objects.select_related(
         'agent', 'rate_request__enquiry__customer'
-    ).filter(token_hash=sha256(token.encode()).hexdigest()).first()
+    ).filter(token_hash=sha256(cleaned.encode()).hexdigest()).first()
 
 
 def _invitation_error(invitation):
@@ -196,7 +204,7 @@ def public_rfq_response(request, token):
     if request.method == 'GET':
         quote = AgentQuotation.objects.filter(rate_request=rfq, agent=invitation.agent).first()
         return Response({
-            'rfq': RateRequestSerializer(rfq).data,
+            'rfq': PublicRateRequestSerializer(rfq).data,
             'agent': {'name': invitation.agent.name, 'email': invitation.agent.email},
             'quotation': AgentQuotationSerializer(quote).data if quote else None,
         })

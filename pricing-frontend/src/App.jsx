@@ -61,11 +61,16 @@ const generateRfqId = (rateRequests = []) => {
 };
 
 function App() {
-  const { isAuthenticated, login, logout } = useAuth();
   const publicRfqMatch = window.location.pathname.match(/^\/rfq-response\/([^/]+)\/?$/);
   if (publicRfqMatch) {
-    return <PublicRfqResponse token={publicRfqMatch[1]} />;
+    return <PublicRfqResponse token={decodeURIComponent(publicRfqMatch[1])} />;
   }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
+  const { isAuthenticated, login, logout } = useAuth();
 
   const [currentUser, setCurrentUser] = useState({
     name: "Alex",
@@ -169,11 +174,23 @@ function App() {
   }, []);
 
   // ── Agent Quotations state ────────────────────────────────────────────────
-  const [quotations, setQuotations] = useState(() =>
-    loadFromLocalStorage("ff_agent_quotations", []),
-  );
+  const [quotations, setQuotations] = useState([]);
   const [editingQuotation, setEditingQuotation] = useState(null);
   const [viewingQuotation, setViewingQuotation] = useState(null);
+
+  const fetchAgentQuotations = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/agent-quotations/`);
+      if (!response.ok) throw new Error("Failed to fetch agent quotations");
+      setQuotations(await response.json());
+    } catch (error) {
+      console.error("Error fetching agent quotations:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchAgentQuotations();
+  }, []);
 
   // ── Rate Comparison state ─────────────────────────────────────────────────
   const [comparisons, setComparisons] = useState(() =>
@@ -276,6 +293,14 @@ function App() {
     ) {
       setEditingCustomerQuotation(null);
       setViewingCustomerQuotation(null);
+    }
+    if (
+      pageId === "agent-quotations" ||
+      pageId === "rate-requests" ||
+      pageId === "rate-comparison" ||
+      pageId === "pricing"
+    ) {
+      fetchAgentQuotations();
     }
     setActivePage(pageId);
   };

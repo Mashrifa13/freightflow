@@ -9,6 +9,14 @@ const sections = [
   ['other_charges', 'Other charges', 'Insurance or other applicable fees'],
 ];
 
+const readJsonSafely = async (response) => {
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return null;
+  }
+  return response.json();
+};
+
 export default function PublicRfqResponse({ token }) {
   const [context, setContext] = useState(null);
   const [error, setError] = useState('');
@@ -23,8 +31,13 @@ export default function PublicRfqResponse({ token }) {
   useEffect(() => {
     fetch(`${API_BASE_URL}/public/rfq-response/${encodeURIComponent(token)}/`)
       .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail || 'Unable to open this quotation link.');
+        const data = await readJsonSafely(response);
+        if (!response.ok) {
+          throw new Error(data?.detail || `Unable to open this quotation link (HTTP ${response.status}).`);
+        }
+        if (!data) {
+          throw new Error('Unexpected response from server. Please try again later.');
+        }
         setContext(data);
         if (data.quotation) {
           setForm((current) => ({ ...current, ...data.quotation }));
@@ -59,8 +72,8 @@ export default function PublicRfqResponse({ token }) {
       const response = await fetch(`${API_BASE_URL}/public/rfq-response/${encodeURIComponent(token)}/`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || 'Unable to submit quotation.');
+      const data = await readJsonSafely(response);
+      if (!response.ok) throw new Error(data?.detail || `Unable to submit quotation (HTTP ${response.status}).`);
       setSaved(true);
     } catch (err) {
       setError(err.message);
@@ -84,6 +97,8 @@ export default function PublicRfqResponse({ token }) {
       <div><b>RFQ:</b> {rfq.rfq_no}</div><div><b>Response deadline:</b> {rfq.response_deadline}</div>
       <div><b>Route:</b> {rfq.pol} → {rfq.pod}</div><div><b>Mode:</b> {rfq.shipment_mode}</div>
       <div><b>Commodity:</b> {rfq.commodity || 'Not specified'}</div><div><b>Shipment type:</b> {rfq.shipment_type || 'Not specified'}</div>
+      <div><b>Gross weight:</b> {rfq.gross_weight ? `${rfq.gross_weight} ${rfq.gross_weight_unit || 'kg'}` : 'Not specified'}</div><div><b>Volume / Packages:</b> {rfq.volume_cbm ? `${rfq.volume_cbm} CBM` : '—'} / {rfq.no_of_packages ? `${rfq.no_of_packages} pkgs` : '—'}</div>
+      {rfq.cargo_description && <div className="sm:col-span-2"><b>Cargo description:</b> {rfq.cargo_description}</div>}
     </section>
     <form onSubmit={submit} className="space-y-6">
       <section className="grid gap-4 sm:grid-cols-2">

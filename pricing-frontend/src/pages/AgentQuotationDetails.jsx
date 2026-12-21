@@ -183,6 +183,54 @@ function AgentQuotationDetails({ quotation, onBack, onEdit }) {
         </div>
       </div>
 
+      {/* Commodity & Cargo Details */}
+      <section className="bg-white rounded-2xl border border-[#E2E7ED] shadow-sm p-6">
+        <h3 className="text-base font-semibold text-[#242A31] pb-3 mb-4 border-b border-[#E2E7ED]">
+          Commodity & Cargo Details
+        </h3>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div className="bg-[#F7F9FB] p-3.5 rounded-xl border border-[#E2E7ED]">
+            <span className="text-[#74808C] font-medium block">Commodity</span>
+            <span className="text-sm font-semibold text-[#242A31] mt-1 block">
+              {quotation.commodity || '—'}
+            </span>
+          </div>
+
+          <div className="bg-[#F7F9FB] p-3.5 rounded-xl border border-[#E2E7ED]">
+            <span className="text-[#74808C] font-medium block">Shipment Mode / Type</span>
+            <span className="text-sm font-semibold text-[#242A31] mt-1 block">
+              {quotation.shipment_mode || '—'}{quotation.shipment_type ? ` (${quotation.shipment_type})` : ''}
+            </span>
+          </div>
+
+          <div className="bg-[#F7F9FB] p-3.5 rounded-xl border border-[#E2E7ED]">
+            <span className="text-[#74808C] font-medium block">Gross Weight / Volume</span>
+            <span className="text-sm font-semibold text-[#242A31] mt-1 block">
+              {quotation.gross_weight ? `${quotation.gross_weight} ${quotation.gross_weight_unit || 'kg'}` : '—'}
+              {' / '}
+              {quotation.volume_cbm ? `${quotation.volume_cbm} CBM` : '—'}
+            </span>
+          </div>
+
+          <div className="bg-[#F7F9FB] p-3.5 rounded-xl border border-[#E2E7ED]">
+            <span className="text-[#74808C] font-medium block">Packages</span>
+            <span className="text-sm font-semibold text-[#242A31] mt-1 block">
+              {quotation.no_of_packages ? `${quotation.no_of_packages} pkgs` : '—'}
+            </span>
+          </div>
+        </div>
+
+        {quotation.cargo_description && (
+          <div className="mt-4 pt-4 border-t border-[#E2E7ED] text-xs">
+            <span className="font-semibold text-[#596673] block mb-1.5">Cargo Description</span>
+            <p className="text-[#4B5563] bg-[#F7F9FB] p-3 rounded-xl border border-[#E2E7ED]">
+              {quotation.cargo_description}
+            </p>
+          </div>
+        )}
+      </section>
+
       {/* Charge Breakdown */}
       <section className="bg-white rounded-2xl border border-[#E2E7ED] shadow-sm p-5 sm:p-6 space-y-6">
 
